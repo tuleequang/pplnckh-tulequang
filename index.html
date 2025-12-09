@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Luyện thi trắc nghiệm môn Phương pháp luận NCKH</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f5;
+      color: #222;
+    }
+
+    .app {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.6rem;
+    }
+
+    header p {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      margin-bottom: 16px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .controls label {
+      font-size: 0.9rem;
+    }
+
+    select, button {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid #ccc;
+      font-size: 0.9rem;
+      background: white;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: #2563eb;
+      color: white;
+      font-weight: 600;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    #questionCounter {
+      font-size: 0.9rem;
+      color: #555;
+      margin-bottom: 8px;
+    }
+
+    #questionText {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .option {
+      border-radius: 12px;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      background: #fafafa;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+
+    .option-label {
+      font-weight: 700;
+      min-width: 24px;
+    }
+
+    .option.correct {
+      border-color: #16a34a;
+      background: #ecfdf3;
+    }
+
+    .option.wrong {
+      border-color: #dc2626;
+      background: #fef2f2;
+    }
+
+    .option.disabled {
+      cursor: default;
+      opacity: 0.85;
+    }
+
+    .option:active:not(.disabled) {
+      transform: scale(0.98);
+    }
+
+    #feedback {
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+
+    #feedback.correct {
+      color: #16a34a;
+    }
+
+    #feedback.wrong {
+      color: #dc2626;
+    }
+
+    #feedback.neutral {
+      color: #6b7280;
+    }
+
+    #explanation {
+      font-size: 0.9rem;
+      color: #374151;
+      margin-bottom: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed #e5e7eb;
+    }
+
+    #progressBarWrapper {
+      width: 100%;
+      height: 6px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    #progressBar {
+      height: 100%;
+      width: 0%;
+      background: #2563eb;
+      transition: width 0.2s;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    #resultPanel h2 {
+      margin-top: 0;
+    }
+
+    #resultSummary {
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 480px) {
+      .app {
+        padding: 12px;
+      }
+      header h1 {
+        font-size: 1.3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Luyện thi trắc nghiệm Phương pháp luận NCKH</h1>
+      <p>LO HỌC ĐI - LẤY CÁI MÀ THI</p>
+    </header>
+
+    <!-- Panel chọn cấu hình bài làm -->
+    <section id="setupPanel" class="card">
+      <div class="controls">
+        <label>
+          Số câu trong một lượt thi:
+          <select id="questionCount">
+            <option value="10">10 câu</option>
+            <option value="20">20 câu</option>
+            <option value="30">30 câu</option>
+            <option value="all" selected>Tất cả câu hỏi</option>
+          </select>
+        </label>
+        <button id="startBtn">Bắt đầu làm bài</button>
+      </div>
+      <p style="margin-top:8px;font-size:0.85rem;color:#6b7280;text-align:center;white-space:pre-line;">
+  Không vô học thì thành thằng vô học
+  Vô học rồi thì học cũng không vô
+  Học không vô thì cần gì vô học
+  Vô không học thà vô học còn hơn
+</p>
+
+    </section>
+
+    <!-- Panel đang làm bài -->
+    <section id="quizPanel" class="card hidden">
+      <div id="progressBarWrapper">
+        <div id="progressBar"></div>
+      </div>
+      <div id="questionCounter"></div>
+      <div id="questionText"></div>
+
+      <div id="options" class="options"></div>
+
+      <div id="feedback"></div>
+      <div id="explanation" class="hidden"></div>
+
+      <button id="nextBtn" disabled>Câu tiếp theo</button>
+    </section>
+
+    <!-- Panel kết quả -->
+    <section id="resultPanel" class="card hidden">
+      <h2>Kết quả</h2>
+      <div id="resultSummary"></div>
+      <div id="resultDetail" style="font-size:0.9rem;color:#4b5563;margin-bottom:12px;"></div>
+      <button id="restartBtn">Làm lại lượt mới</button>
+    </section>
+  </div>
+
+  <!-- Nạp dữ liệu câu hỏi -->
+  <script src="questions.js"></script>
+
+  <!-- Logic làm bài -->
+  <script>
+    if (typeof QUESTIONS === "undefined") {
+      alert("Không tìm thấy file questions.js. Hãy đặt questions.js cùng thư mục với index.html.");
+    }
+
+    const setupPanel = document.getElementById("setupPanel");
+    const quizPanel = document.getElementById("quizPanel");
+    const resultPanel = document.getElementById("resultPanel");
+
+    const questionCounterEl = document.getElementById("questionCounter");
+    const questionTextEl = document.getElementById("questionText");
+    const optionsEl = document.getElementById("options");
+    const feedbackEl = document.getElementById("feedback");
+    const explanationEl = document.getElementById("explanation");
+    const nextBtn = document.getElementById("nextBtn");
+    const progressBar = document.getElementById("progressBar");
+    const questionCountSelect = document.getElementById("questionCount");
+
+    const resultSummaryEl = document.getElementById("resultSummary");
+    const resultDetailEl = document.getElementById("resultDetail");
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+
+    let quizQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let gradedCount = 0;
+
+    function shuffle(array) {
+      const arr = array.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function startQuiz() {
+      const totalAvailable = QUESTIONS.length;
+      let selectedCount = totalAvailable;
+
+      const val = questionCountSelect.value;
+      if (val !== "all") {
+        const n = parseInt(val, 10);
+        selectedCount = Math.min(n, totalAvailable);
+      }
+
+      quizQuestions = shuffle(QUESTIONS).slice(0, selectedCount);
+      currentIndex = 0;
+      score = 0;
+      gradedCount = 0;
+
+      setupPanel.classList.add("hidden");
+      resultPanel.classList.add("hidden");
+      quizPanel.classList.remove("hidden");
+
+      showQuestion();
+    }
+
+    function showQuestion() {
+      nextBtn.disabled = true;
+      feedbackEl.textContent = "";
+      feedbackEl.className = "";
+      optionsEl.innerHTML = "";
+      explanationEl.textContent = "";
+      explanationEl.classList.add("hidden");
+
+      const q = quizQuestions[currentIndex];
+
+      questionCounterEl.textContent =
+        // `Câu ${currentIndex + 1} / ${quizQuestions.length} (theo tài liệu: câu số ${q.number})`;
+        `Câu ${currentIndex + 1} / ${quizQuestions.length}`;
+
+      questionTextEl.textContent = q.question;
+
+      const progress = (currentIndex / quizQuestions.length) * 100;
+      progressBar.style.width = progress + "%";
+
+      q.options.forEach(option => {
+        const div = document.createElement("div");
+        div.className = "option";
+        div.dataset.label = option.label;
+
+        const labelSpan = document.createElement("span");
+        labelSpan.className = "option-label";
+        labelSpan.textContent = option.label + ".";
+
+        const textSpan = document.createElement("span");
+        textSpan.textContent = option.text;
+
+        div.appendChild(labelSpan);
+        div.appendChild(textSpan);
+
+        div.addEventListener("click", () => handleAnswerClick(q, option.label, div));
+
+        optionsEl.appendChild(div);
+      });
+    }
+
+    function handleAnswerClick(question, selectedLabel, clickedElement) {
+      // Nếu đã chấm câu này rồi thì bỏ qua
+      if (nextBtn.disabled === false) return;
+
+      const correctLabel = question.correct;
+      const optionNodes = Array.from(document.querySelectorAll(".option"));
+      optionNodes.forEach(node => node.classList.add("disabled"));
+
+      if (correctLabel === null) {
+        feedbackEl.textContent =
+          "Câu này trong tài liệu gốc chưa gạch chân đáp án. Ứng dụng không tính điểm.";
+        feedbackEl.className = "neutral";
+        clickedElement.classList.add("correct");
+      } else {
+        gradedCount += 1;
+
+        optionNodes.forEach(node => {
+          const label = node.dataset.label;
+          if (label === correctLabel) {
+            node.classList.add("correct");
+          }
+        });
+
+        if (selectedLabel === correctLabel) {
+          score += 1;
+          feedbackEl.textContent = "Chính xác! ✔";
+          feedbackEl.className = "correct";
+          clickedElement.classList.add("correct");
+        } else {
+          feedbackEl.textContent = `Sai rồi. Đáp án đúng là ${correctLabel}.`;
+          feedbackEl.className = "wrong";
+          clickedElement.classList.add("wrong");
+        }
+      }
+
+      explanationEl.textContent = "Giải thích: " + question.explanation;
+      explanationEl.classList.remove("hidden");
+
+      nextBtn.disabled = false;
+    }
+
+    function nextQuestion() {
+      currentIndex += 1;
+      if (currentIndex >= quizQuestions.length) {
+        finishQuiz();
+      } else {
+        showQuestion();
+      }
+    }
+
+    function finishQuiz() {
+      quizPanel.classList.add("hidden");
+      resultPanel.classList.remove("hidden");
+
+      const total = quizQuestions.length;
+      const percentage = gradedCount > 0 ? Math.round((score / gradedCount) * 100) : 0;
+      resultSummaryEl.textContent =
+        `Đúng ${score}/${gradedCount} câu được chấm (${percentage}%).`;
+
+      const ungraded = total - gradedCount;
+      resultDetailEl.textContent =
+        ungraded > 0
+          ? `${ungraded} câu không có đáp án gạch chân trong tài liệu nên không chấm điểm.`
+          : "Tất cả các câu trong lượt này đều có đáp án rõ ràng.";
+
+      progressBar.style.width = "100%";
+    }
+
+    startBtn.addEventListener("click", startQuiz);
+    nextBtn.addEventListener("click", nextQuestion);
+    restartBtn.addEventListener("click", () => {
+      setupPanel.classList.remove("hidden");
+      resultPanel.classList.add("hidden");
+      progressBar.style.width = "0%";
+    });
+  </script>
+</body>
+</html>
